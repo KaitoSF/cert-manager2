@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, maximum-scale=1.0">
+    <title>CertManager</title>
+    <link rel="stylesheet" href="styles.css">
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#0f172a">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+    <div class="app-container">
+        <!-- Header Controls (Search, Sort, Filter) -->
+        <header class="controls-header">
+            <h1 class="logo">CertManager</h1>
+            <div class="controls-group">
+                <!-- Search -->
+                <div class="control-box" id="search-box">
+                    <div class="control-expand">
+                        <input type="text" id="search-input" placeholder="検索...">
+                        <ul id="search-suggest" class="suggest-list hidden"></ul>
+                    </div>
+                    <button class="icon-toggle" id="btn-search"><i class="fa-solid fa-search"></i></button>
+                </div>
+                <!-- Filter -->
+                <div class="control-box" id="filter-box">
+                    <div class="control-expand form-control">
+                        <select id="filter-type">
+                            <option value="">フィルタなし</option>
+                            <option value="name">資格名</option>
+                            <option value="issuer">発行元</option>
+                            <option value="expYear">有効期限(年)</option>
+                        </select>
+                        <input type="text" id="filter-value" placeholder="条件">
+                    </div>
+                    <button class="icon-toggle" id="btn-filter"><i class="fa-solid fa-filter"></i></button>
+                </div>
+                <!-- Sort -->
+                <div class="control-box" id="sort-box">
+                    <div class="control-expand form-control">
+                        <select id="sort-type">
+                            <option value="manual">手動（カスタム）</option>
+                            <option value="name_asc">名称 (昇順)</option>
+                            <option value="name_desc">名称 (降順)</option>
+                            <option value="issuer_asc">発行元 (昇順)</option>
+                            <option value="issuer_desc">発行元 (降順)</option>
+                            <option value="exp_asc">期限 (昇順)</option>
+                            <option value="exp_desc">期限 (降順)</option>
+                            <option value="acq_asc">取得日 (昇順)</option>
+                            <option value="acq_desc">取得日 (降順)</option>
+                        </select>
+                    </div>
+                    <button class="icon-toggle" id="btn-sort"><i class="fa-solid fa-sort"></i></button>
+                </div>
+            </div>
+        </header>
+
+        <!-- List Area -->
+        <main class="main-content">
+            <div id="cert-list" class="cert-list">
+                <!-- Content injected via JS -->
+            </div>
+            
+            <div id="empty-state" class="empty-state hidden">
+                <i class="fa-regular fa-folder-open"></i>
+                <p>資格がありません。<br>右下の＋から追加してください。</p>
+            </div>
+        </main>
+
+        <!-- Floating Add Button -->
+        <button id="btn-add" class="fab"><i class="fa-solid fa-plus"></i></button>
+    </div>
+
+    <!-- Details Modal -->
+    <div id="modal-detail" class="modal hidden">
+        <div class="modal-content glass">
+            <button class="btn-close" id="btn-close-detail"><i class="fa-solid fa-xmark"></i></button>
+            <h2 id="det-name"></h2>
+            <div class="det-body">
+                <div class="det-row"><i class="fa-solid fa-building"></i> <span id="det-issuer"></span></div>
+                <div class="det-row"><i class="fa-regular fa-clock"></i> 有効期限: <span id="det-exp"></span></div>
+                <div class="det-row"><i class="fa-solid fa-award"></i> 取得日: <span id="det-acq"></span></div>
+                <div class="det-row" id="det-url-row"><i class="fa-solid fa-link"></i> URL: <a id="det-url" href="#" target="_blank"></a></div>
+                <div class="det-box">
+                    <div class="det-box-title"><i class="fa-solid fa-note-sticky"></i> 備考</div>
+                    <div id="det-notes" class="det-box-content"></div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button id="btn-edit" class="btn primary">編集</button>
+                <button id="btn-delete" class="btn danger">削除</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Form Modal (Add/Edit) -->
+    <div id="modal-form" class="modal hidden">
+        <div class="modal-content glass">
+            <button class="btn-close" id="btn-close-form"><i class="fa-solid fa-xmark"></i></button>
+            <h2 id="form-title">資格を追加</h2>
+            <form id="cert-form">
+                <input type="hidden" id="entry-id">
+                
+                <div class="form-group">
+                    <label>資格名 <span class="req">*</span></label>
+                    <input type="text" id="entry-name" required>
+                </div>
+                <div class="form-group">
+                    <label>発行元</label>
+                    <input type="text" id="entry-issuer">
+                </div>
+                <div class="form-group">
+                    <label>親資格 (上位資格がある場合)</label>
+                    <select id="entry-parent">
+                        <option value="">なし</option>
+                    </select>
+                </div>
+                <div class="form-group-row">
+                    <div class="form-group">
+                        <label>有効期限</label>
+                        <input type="date" id="entry-exp">
+                    </div>
+                    <div class="form-group">
+                        <label>取得年月日</label>
+                        <input type="date" id="entry-acq">
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label>URL</label>
+                    <input type="url" id="entry-url">
+                </div>
+                <div class="form-group">
+                    <label>備考</label>
+                    <textarea id="entry-notes" rows="3"></textarea>
+                </div>
+                <div class="modal-footer">
+                    <button type="submit" class="btn save full">保存</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Confirm Dialog -->
+    <div id="modal-confirm" class="modal hidden">
+        <div class="modal-content glass confirm-content">
+            <h3>削除の確認</h3>
+            <p>この資格を削除してもよろしいですか？</p>
+            <div class="modal-footer confirm-footer">
+                <button id="btn-confirm-cancel" class="btn secondary">キャンセル</button>
+                <button id="btn-confirm-delete" class="btn danger">削除する</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Scripts -->
+    <script src="https://cdn.jsdelivr.net/npm/sortablejs@latest/Sortable.min.js"></script>
+    <script src="app.js"></script>
+</body>
+</html>
